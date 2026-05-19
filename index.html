@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>健身小助手 1.0</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Lock Screen -->
+    <div id="lock-screen" class="lock-screen">
+        <div class="lock-card">
+            <div class="lock-emoji">🔒</div>
+            <h2 class="lock-title">健身小助手</h2>
+            <p class="lock-subtitle" id="lock-subtitle">输入密码解锁</p>
+            <div class="lock-form">
+                <input type="password" id="lock-password" class="lock-input" placeholder="请输入密码" autocomplete="off">
+                <button class="btn btn-primary btn-large btn-block" id="lock-btn" onclick="App.handleLock()">解锁</button>
+            </div>
+            <p class="lock-hint" id="lock-hint"></p>
+        </div>
+    </div>
+
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <h1 class="header-title">💪 健身小助手</h1>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Home Page -->
+            <section id="page-home" class="page active">
+                <div class="home-hero">
+                    <div class="hero-emoji">🏋️</div>
+                    <h2>今天练什么？</h2>
+                    <p class="hero-subtitle">选择训练类型，开始今天的挑战</p>
+                    <button class="btn btn-primary btn-large" onclick="App.startTraining()">
+                        🚀 开始训练
+                    </button>
+                </div>
+                <div class="card">
+                    <h3 class="card-title">📊 训练统计</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-total">0</span>
+                            <span class="stat-label">总训练次数</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-week">0</span>
+                            <span class="stat-label">本周训练</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="stat-streak">0</span>
+                            <span class="stat-label">连续天数</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3 class="card-title">🕐 最近训练</h3>
+                    <div id="recent-list" class="recent-list">
+                        <p class="empty-text">还没有训练记录，开始第一次训练吧！</p>
+                    </div>
+                </div>
+                <div class="card" style="cursor:pointer" onclick="App.toggleSettings()">
+                    <h3 class="card-title">⚙️ 设置 <span id="settings-arrow" style="float:right;transition:transform 0.2s">›</span></h3>
+                    <div id="settings-panel" style="display:none;margin-top:12px">
+                        <button class="btn btn-secondary btn-block" style="margin-bottom:8px" onclick="event.stopPropagation();App.changePassword()">🔑 修改密码</button>
+                        <button class="btn btn-secondary btn-block" style="color:var(--color-danger)" onclick="event.stopPropagation();App.removePassword()">🔓 关闭密码锁</button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Training Page -->
+            <section id="page-training" class="page">
+                <!-- Training config steps -->
+                <div id="training-config" class="training-config">
+                    <!-- Step indicators -->
+                    <div class="steps">
+                        <div class="step active" data-step="1">
+                            <span class="step-num">1</span>
+                            <span class="step-text">选择类型</span>
+                        </div>
+                        <div class="step" data-step="2">
+                            <span class="step-num">2</span>
+                            <span class="step-text">选择动作</span>
+                        </div>
+                        <div class="step" data-step="3">
+                            <span class="step-num">3</span>
+                            <span class="step-text">配置参数</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 1: Select types -->
+                    <div id="config-step-1" class="config-step active">
+                        <h2 class="config-title">选择训练类型</h2>
+                        <div id="type-selector" class="type-selector"></div>
+                        <div class="step-actions">
+                            <button class="btn btn-primary btn-block" onclick="App.trainingNextStep(2)">下一步 →</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 2: Select exercises -->
+                    <div id="config-step-2" class="config-step">
+                        <h2 class="config-title">选择训练动作</h2>
+                        <div id="exercise-selector" class="exercise-selector"></div>
+                        <div class="step-actions step-actions-row">
+                            <button class="btn btn-secondary" onclick="App.trainingNextStep(1)">← 上一步</button>
+                            <button class="btn btn-primary" onclick="App.trainingNextStep(3)">下一步 →</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Step 3: Configure -->
+                    <div id="config-step-3" class="config-step">
+                        <h2 class="config-title">配置训练参数</h2>
+                        <div id="exercise-config" class="exercise-config"></div>
+                        <div class="step-actions step-actions-row">
+                            <button class="btn btn-secondary" onclick="App.trainingNextStep(2)">← 上一步</button>
+                            <button class="btn btn-primary btn-large" onclick="App.startWorkout()">🔥 开始训练</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Training execution -->
+                <div id="training-execution" class="training-execution" style="display:none">
+                    <div class="training-exercise-list" id="training-exercise-list"></div>
+                    <div class="training-main">
+                        <div class="training-current" id="training-current">
+                            <div class="training-waiting">
+                                <p>👆 从上方列表选择要训练的动作</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Training summary -->
+                <div id="training-summary" class="training-summary" style="display:none">
+                    <div class="summary-header">
+                        <div class="summary-emoji">🎉</div>
+                        <h2>训练完成！</h2>
+                        <p class="summary-time" id="summary-time"></p>
+                    </div>
+                    <div id="summary-exercises" class="summary-exercises"></div>
+                    <div class="card">
+                        <h3>📝 今日感受</h3>
+                        <textarea id="feeling-notes" class="textarea" placeholder="今天训练感觉怎么样？累不累？哪个动作最有感觉？..."></textarea>
+                    </div>
+                    <div class="step-actions">
+                        <button class="btn btn-primary btn-large btn-block" onclick="App.saveTraining()">💾 保存并完成</button>
+                        <button class="btn btn-secondary btn-large btn-block" style="margin-top:8px" onclick="App.discardTraining()">直接完成（不记录）</button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Exercises Page -->
+            <section id="page-exercises" class="page">
+                <div class="page-header">
+                    <h2 class="page-title">动作库</h2>
+                    <div class="action-buttons">
+                        <button class="btn btn-sm" onclick="App.importCSV()">📥 导入</button>
+                        <button class="btn btn-sm" onclick="App.exportCSV()">📤 导出</button>
+                        <button class="btn btn-sm btn-primary" onclick="App.addExercise()">➕ 新增</button>
+                    </div>
+                </div>
+                
+                <!-- Type filter tabs -->
+                <div class="type-tabs" id="type-tabs"></div>
+                
+                <!-- Search -->
+                <div class="search-box">
+                    <input type="text" id="exercise-search" class="input" placeholder="🔍 搜索动作..." oninput="App.filterExercises()">
+                </div>
+                
+                <!-- Exercise list -->
+                <div id="exercise-list" class="exercise-list"></div>
+            </section>
+            
+            <!-- History Page -->
+            <section id="page-history" class="page">
+                <h2 class="page-title">训练记录</h2>
+                <div id="history-list" class="history-list">
+                    <p class="empty-text">还没有训练记录</p>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Bottom Navigation -->
+        <nav class="nav-bar">
+            <a href="#" class="nav-item active" data-page="home" onclick="App.navigate('home'); return false;">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">首页</span>
+            </a>
+            <a href="#" class="nav-item" data-page="training" onclick="App.navigate('training'); return false;">
+                <span class="nav-icon">💪</span>
+                <span class="nav-label">训练</span>
+            </a>
+            <a href="#" class="nav-item" data-page="exercises" onclick="App.navigate('exercises'); return false;">
+                <span class="nav-icon">📋</span>
+                <span class="nav-label">动作库</span>
+            </a>
+            <a href="#" class="nav-item" data-page="history" onclick="App.navigate('history'); return false;">
+                <span class="nav-icon">📊</span>
+                <span class="nav-label">记录</span>
+            </a>
+        </nav>
+    </div>
+    
+    <!-- Modal -->
+    <div id="modal-overlay" class="modal-overlay" onclick="App.closeModal(event)">
+        <div class="modal" id="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modal-title"></h3>
+                <button class="modal-close" onclick="App.closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+    
+    <!-- Hidden file input for import -->
+    <input type="file" id="csv-import" accept=".csv" style="display:none" onchange="App.handleCSVImport(event)">
+    
+    <script src="app.js"></script>
+</body>
+</html>
